@@ -26,9 +26,84 @@ async function api(path, opts = {}) {
   return data;
 }
 
+const ROLE_CONFIG = {
+  RECEPTION: {
+    banner: '🏢 Recepção Web',
+    themeClass: 'role-reception',
+    tabs: ['agenda', 'pacientes', 'auditoria', 'guia'],
+    labels: {
+      agenda: '📅 Agenda da Clínica',
+      pacientes: '👥 Cadastro de Pacientes',
+      auditoria: '🔒 Auditoria LGPD',
+      guia: '📘 Guia & Escopo',
+    },
+    titles: {
+      agenda: 'Agenda da Clínica (Restrição Única de Horário — Risco R8)',
+      auditoria: 'Registro de Acesso e Auditoria LGPD (Lei nº 13.709/2018)',
+    },
+    defaultTab: 'agenda',
+  },
+  DOCTOR: {
+    banner: '🩺 Portal do Médico',
+    themeClass: 'role-doctor',
+    tabs: ['agenda', 'retorno', 'receitas', 'emergencia', 'auditoria', 'guia'],
+    labels: {
+      agenda: '📅 Minha Agenda Médica',
+      retorno: '🩺 Triagem & Retornos',
+      receitas: '📝 Emitir Receita Digital',
+      emergencia: '🚨 Ficha Emergência',
+      auditoria: '🔒 Auditoria LGPD',
+      guia: '📘 Guia & Escopo',
+    },
+    titles: {
+      agenda: 'Minha Agenda Médica (Consultas Presenciais)',
+      retorno: 'Triagem Automática & Decisão de Retorno (Médico)',
+      receitas: 'Emitir Receita Simples com Assinatura Digital (SHA-256)',
+      emergencia: 'Consulta ao Painel de Emergência do Paciente',
+      auditoria: 'Auditoria LGPD — Acessos Clínicos e Prescrições',
+    },
+    defaultTab: 'agenda',
+  },
+  PATIENT: {
+    banner: '👤 App do Paciente',
+    themeClass: 'role-patient',
+    tabs: ['agenda', 'retorno', 'receitas', 'emergencia', 'auditoria', 'guia'],
+    labels: {
+      agenda: '📅 Minhas Consultas',
+      retorno: '🩺 Questionário Pós-Consulta',
+      receitas: '📝 Minhas Receitas',
+      emergencia: '🚨 Meu Painel de Emergência',
+      auditoria: '🔒 Meus Acessos (LGPD)',
+      guia: '📘 Guia do Paciente',
+    },
+    titles: {
+      agenda: 'Minhas Consultas (Agendamento Presencial)',
+      retorno: 'Meu Questionário Pós-Consulta & Retorno',
+      receitas: 'Minhas Receitas Digitais (SHA-256)',
+      emergencia: 'Meu Painel de Emergência',
+      auditoria: 'Meus Registros de Acesso (LGPD)',
+    },
+    defaultTab: 'agenda',
+  },
+};
+
+function activateTab(tabName) {
+  document.querySelectorAll('.nav-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.tab === tabName);
+  });
+  document.querySelectorAll('.tab-panel').forEach((p) => {
+    p.classList.toggle('hidden', p.id !== `tab-${tabName}`);
+  });
+  if (tabName === 'auditoria' && state.token) {
+    loadAuditLogs();
+  }
+}
+
 // Role quick buttons
 document.querySelectorAll('.role-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
+    document.querySelectorAll('.role-btn').forEach((b) => b.classList.remove('selected'));
+    btn.classList.add('selected');
     $('login-email').value = btn.dataset.email;
   });
 });
@@ -78,6 +153,8 @@ $('login-2fa-form').addEventListener('submit', async (e) => {
 $('btn-logout').addEventListener('click', () => {
   state.token = null;
   state.user = null;
+  $('lgpd-modal').classList.add('hidden');
+  $('app-view').classList.remove('role-reception', 'role-doctor', 'role-patient');
   $('app-view').classList.add('hidden');
   $('login-view').classList.remove('hidden');
   $('auth-step-2').classList.add('hidden');
@@ -92,11 +169,7 @@ $('btn-toggle-mobile').addEventListener('click', () => {
 
 document.querySelectorAll('.nav-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
-    document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
-    btn.classList.add('active');
-    $(`tab-${btn.dataset.tab}`).classList.remove('hidden');
-    if (btn.dataset.tab === 'auditoria') loadAuditLogs();
+    activateTab(btn.dataset.tab);
   });
 });
 
@@ -107,10 +180,26 @@ $('btn-accept-lgpd').addEventListener('click', async () => {
   showToast('Consentimento LGPD registrado no log de auditoria.');
 });
 
+function clearEmergencyFields() {
+  $('emg-blood').textContent = '—';
+  $('emg-allergies').textContent = '—';
+  $('emg-meds').textContent = '—';
+  $('emg-contact').textContent = '—';
+  $('inp-emg-blood').value = '';
+  $('inp-emg-allergies').value = '';
+  $('inp-emg-meds').value = '';
+  $('inp-emg-contact').value = '';
+}
+
 async function enterApp() {
   $('login-view').classList.add('hidden');
-  $('app-view').classList.remove('hidden');
+  const appView = $('app-view');
+  appView.classList.remove('hidden', 'role-reception', 'role-doctor', 'role-patient');
+
   const u = state.user;
+  const cfg = ROLE_CONFIG[u.role] || ROLE_CONFIG.RECEPTION;
+  appView.classList.add(cfg.themeClass);
+  $('sidebar-role-banner').textContent = cfg.banner;
   $('user-badge').textContent = `${u.name} • ${u.role}${u.crm ? ' (' + u.crm + ')' : ''} • 2FA Ativo`;
 
   if (u.role === 'PATIENT' && !u.lgpd_consent_at) {
@@ -119,12 +208,37 @@ async function enterApp() {
     $('lgpd-modal').classList.add('hidden');
   }
 
-  // Visibilidade por perfil
-  $('nav-pacientes').classList.toggle('hidden', u.role === 'PATIENT');
-  $('box-new-patient').classList.toggle('hidden', u.role !== 'RECEPTION');
-  $('box-new-rx').classList.toggle('hidden', u.role !== 'DOCTOR');
+  // Abas visíveis e rótulos por perfil
+  document.querySelectorAll('#nav-tabs .nav-btn').forEach((btn) => {
+    const tab = btn.dataset.tab;
+    const allowed = cfg.tabs.includes(tab);
+    btn.classList.toggle('hidden', !allowed);
+    if (allowed && cfg.labels[tab]) {
+      btn.textContent = cfg.labels[tab];
+    }
+  });
+
+  // Resetar para a aba inicial do perfil logado
+  activateTab(cfg.defaultTab);
+
+  // Títulos contextuais por perfil
+  if (cfg.titles.agenda) $('agenda-title').textContent = cfg.titles.agenda;
+  if (cfg.titles.retorno) $('retorno-title').textContent = cfg.titles.retorno;
+  if (cfg.titles.receitas) $('receitas-title').textContent = cfg.titles.receitas;
+  if (cfg.titles.emergencia) $('emergencia-title').textContent = cfg.titles.emergencia;
+  if (cfg.titles.auditoria) $('auditoria-title').textContent = cfg.titles.auditoria;
+
+  // Visibilidade de formulários e controles dentro das abas por perfil
+  $('box-new-appt').classList.toggle('hidden', u.role === 'DOCTOR');
+  $('doctor-agenda-note').classList.toggle('hidden', u.role !== 'DOCTOR');
   $('wrap-appt-patient').classList.toggle('hidden', u.role === 'PATIENT');
-  $('wrap-emg-selector').classList.toggle('hidden', u.role === 'PATIENT');
+  $('btn-test-conflict').classList.toggle('hidden', u.role !== 'RECEPTION');
+  $('box-followup-form').classList.toggle('hidden', u.role !== 'PATIENT');
+  $('box-new-rx').classList.toggle('hidden', u.role !== 'DOCTOR');
+  $('wrap-emg-selector').classList.toggle('hidden', u.role !== 'DOCTOR');
+  $('form-emg').classList.toggle('hidden', u.role !== 'PATIENT');
+  $('emg-readonly-note').classList.toggle('hidden', u.role !== 'DOCTOR');
+  $('box-new-patient').classList.toggle('hidden', u.role !== 'RECEPTION');
 
   await refreshAll();
 }
@@ -141,13 +255,23 @@ async function refreshAll() {
   fillSelect('rx-patient', state.patients, (p) => p.name);
   fillSelect('emg-patient-select', state.patients, (p) => p.name);
 
-  if (state.user.role === 'PATIENT') {
-    await loadEmergency(state.user.id);
-  } else if (state.patients.length > 0) {
-    await loadEmergency(state.patients[0].id);
+  const tasks = [loadAppointments(), loadAuditLogs()];
+
+  if (state.user.role === 'RECEPTION') {
+    tasks.push(loadPatientsTable());
   }
 
-  await Promise.all([loadAppointments(), loadFollowups(), loadPrescriptions(), loadPatientsTable(), loadAuditLogs()]);
+  if (state.user.role === 'DOCTOR' || state.user.role === 'PATIENT') {
+    tasks.push(loadFollowups(), loadPrescriptions());
+  }
+
+  if (state.user.role === 'PATIENT') {
+    tasks.push(loadEmergency(state.user.id));
+  } else {
+    clearEmergencyFields();
+  }
+
+  await Promise.all(tasks);
 }
 
 function fillSelect(id, list, labelFn) {
@@ -163,12 +287,20 @@ async function loadAppointments() {
   folAppt.innerHTML = '<option value="">Sem vínculo específico</option>' +
     appointments.map((a) => `<option value="${a.id}">${a.date} ${a.time_slot} — ${a.doctor_name}</option>`).join('');
 
+  if (!appointments.length) {
+    $('tbody-appts').innerHTML = '<tr><td colspan="6"><small>Nenhuma consulta registrada para este perfil.</small></td></tr>';
+    return;
+  }
+
   $('tbody-appts').innerHTML = appointments.map((a) => {
     const cls = a.status === 'CONCLUIDA' ? 'ok' : a.status === 'CANCELADA' ? 'danger' : 'navy';
-    const btns = a.status === 'AGENDADA'
-      ? `<button class="btn small primary" onclick="setApptStatus(${a.id}, 'CONCLUIDA')">Concluir</button>
-         <button class="btn small ghost" onclick="setApptStatus(${a.id}, 'CANCELADA')">Cancelar</button>`
-      : '—';
+    let btns = '—';
+    if (a.status === 'AGENDADA') {
+      btns = state.user.role === 'PATIENT'
+        ? `<button class="btn small ghost" onclick="setApptStatus(${a.id}, 'CANCELADA')">Cancelar</button>`
+        : `<button class="btn small primary" onclick="setApptStatus(${a.id}, 'CONCLUIDA')">Concluir</button>
+           <button class="btn small ghost" onclick="setApptStatus(${a.id}, 'CANCELADA')">Cancelar</button>`;
+    }
     return `<tr>
       <td><strong>${a.date}</strong> ${a.time_slot}</td>
       <td>${a.patient_name}</td>
@@ -237,6 +369,10 @@ $('btn-test-conflict').addEventListener('click', async () => {
 
 async function loadFollowups() {
   const { followups } = await api('/api/followups');
+  if (!followups.length) {
+    $('list-followups').innerHTML = '<small>Nenhum protocolo de retorno registrado ainda.</small>';
+    return;
+  }
   $('list-followups').innerHTML = followups.map((f) => {
     const triCls = f.auto_triage === 'CASO_SIMPLES' ? 'ok' : 'danger';
     const decCls = f.doctor_decision === 'PENDENTE' ? 'warn' : 'navy';
@@ -301,6 +437,10 @@ $('form-followup').addEventListener('submit', async (e) => {
 
 async function loadPrescriptions() {
   const { prescriptions } = await api('/api/prescriptions');
+  if (!prescriptions.length) {
+    $('list-rx').innerHTML = '<small>Nenhuma receita emitida ainda para este perfil.</small>';
+    return;
+  }
   $('list-rx').innerHTML = prescriptions.map((r) => `
     <div class="item-box">
       <div class="meta">

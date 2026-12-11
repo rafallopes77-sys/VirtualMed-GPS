@@ -17,7 +17,7 @@
       <div id="auth-step-1">
         <label class="lbl">Acesso rápido por perfil (Demonstração GPS):</label>
         <div class="role-grid">
-          <button type="button" class="role-btn" data-email="recepcao@clinicalemos.com.br">
+          <button type="button" class="role-btn selected" data-email="recepcao@clinicalemos.com.br">
             <strong>Recepção Web</strong><span>recepcao@clinicalemos.com.br</span>
           </button>
           <button type="button" class="role-btn" data-email="dr.carlos@clinicalemos.com.br">
@@ -76,13 +76,14 @@
 
     <div id="app-shell" class="shell">
       <nav class="sidebar" id="nav-tabs">
-        <button class="nav-btn active" data-tab="agenda">📅 Agenda Sem Conflito</button>
-        <button class="nav-btn" data-tab="retorno">🩺 Retorno Protocolado</button>
-        <button class="nav-btn" data-tab="receitas">📝 Receita Digital</button>
-        <button class="nav-btn" data-tab="emergencia">🚨 Painel Emergência</button>
-        <button class="nav-btn" data-tab="pacientes" id="nav-pacientes">👥 Pacientes</button>
-        <button class="nav-btn" data-tab="auditoria">🔒 Auditoria LGPD</button>
-        <button class="nav-btn" data-tab="guia">📘 Guia &amp; Escopo</button>
+        <div id="sidebar-role-banner" class="sidebar-role-banner"></div>
+        <button class="nav-btn active" id="nav-agenda" data-tab="agenda">📅 Agenda Sem Conflito</button>
+        <button class="nav-btn" id="nav-retorno" data-tab="retorno">🩺 Retorno Protocolado</button>
+        <button class="nav-btn" id="nav-receitas" data-tab="receitas">📝 Receita Digital</button>
+        <button class="nav-btn" id="nav-emergencia" data-tab="emergencia">🚨 Painel Emergência</button>
+        <button class="nav-btn" id="nav-pacientes" data-tab="pacientes">👥 Pacientes</button>
+        <button class="nav-btn" id="nav-auditoria" data-tab="auditoria">🔒 Auditoria LGPD</button>
+        <button class="nav-btn" id="nav-guia" data-tab="guia">📘 Guia &amp; Escopo</button>
       </nav>
 
       <main class="content">
@@ -91,8 +92,12 @@
         <!-- TAB AGENDA -->
         <section id="tab-agenda" class="tab-panel">
           <div class="panel-head">
-            <h2>Agenda Clínica (Restrição Única de Horário — Risco R8)</h2>
+            <h2 id="agenda-title">Agenda Clínica (Restrição Única de Horário — Risco R8)</h2>
             <span class="pill teal">Consulta Presencial é a regra</span>
+          </div>
+
+          <div id="doctor-agenda-note" class="info-box hidden" style="margin-bottom:14px;">
+            <strong>Agenda exclusiva do médico:</strong> você visualiza somente as suas consultas e pode concluí-las ou cancelá-las. Novos agendamentos são feitos pela Recepção Web ou pelo App do Paciente.
           </div>
 
           <div class="card" id="box-new-appt">
@@ -141,7 +146,7 @@
         <!-- TAB RETORNO -->
         <section id="tab-retorno" class="tab-panel hidden">
           <div class="panel-head">
-            <h2>Retorno Protocolado &amp; Google Meet Restrito a Caso Simples</h2>
+            <h2 id="retorno-title">Retorno Protocolado &amp; Google Meet Restrito a Caso Simples</h2>
             <span class="pill navy">Sprint 3 &amp; 4</span>
           </div>
 
@@ -185,7 +190,7 @@
         <!-- TAB RECEITAS -->
         <section id="tab-receitas" class="tab-panel hidden">
           <div class="panel-head">
-            <h2>Receita Simples com Assinatura Digital (SHA-256)</h2>
+            <h2 id="receitas-title">Receita Simples com Assinatura Digital (SHA-256)</h2>
             <span class="pill teal">Sprint 4</span>
           </div>
 
@@ -223,7 +228,7 @@
         <!-- TAB EMERGENCIA -->
         <section id="tab-emergencia" class="tab-panel hidden">
           <div class="panel-head">
-            <h2>Painel de Emergência do Paciente</h2>
+            <h2 id="emergencia-title">Painel de Emergência do Paciente</h2>
             <span class="pill danger">Acesso auditado pela LGPD</span>
           </div>
 
@@ -232,6 +237,9 @@
               <label class="lbl" for="emg-patient-select">Selecionar Paciente:</label>
               <select id="emg-patient-select"></select>
               <button type="button" id="btn-load-emg" class="btn small primary">Carregar Ficha (Gera Log LGPD)</button>
+            </div>
+            <div id="emg-readonly-note" class="info-box hidden" style="margin-top:10px;">
+              <strong>Consulta médica auditada:</strong> selecione um paciente e clique em <em>Carregar Ficha</em> para visualizar os dados críticos de emergência. Apenas o próprio paciente edita estes campos.
             </div>
 
             <div class="emg-banner">
@@ -280,7 +288,7 @@
         <!-- TAB AUDITORIA -->
         <section id="tab-auditoria" class="tab-panel hidden">
           <div class="panel-head">
-            <h2>Registro de Acesso e Auditoria LGPD (Lei nº 13.709/2018)</h2>
+            <h2 id="auditoria-title">Registro de Acesso e Auditoria LGPD (Lei nº 13.709/2018)</h2>
             <button type="button" id="btn-refresh-logs" class="btn small ghost">↻ Atualizar</button>
           </div>
           <div class="card">

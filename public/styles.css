@@ -28,6 +28,7 @@ body { margin: 0; font-family: 'Segoe UI', Roboto, Arial, sans-serif; background
 .role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
 .role-btn { text-align: left; background: #f8fafc; border: 1.5px solid var(--border); border-radius: 8px; padding: 9px 11px; cursor: pointer; transition: .15s; }
 .role-btn:hover { border-color: var(--teal); background: var(--teal-soft); }
+.role-btn.selected { border-color: var(--teal); background: var(--teal-soft); box-shadow: 0 0 0 2px rgba(13,148,136,.2); }
 .role-btn strong { display: block; color: var(--navy); font-size: 12.5px; }
 .role-btn span { font-size: 11px; color: var(--muted); }
 
@@ -61,6 +62,13 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--teal); bord
 .shell.mobile-sim .nav-btn { white-space: nowrap; }
 
 .sidebar { background: #fff; border-right: 1px solid var(--border); padding: 14px 10px; display: flex; flex-direction: column; gap: 6px; }
+.sidebar-role-banner { background: var(--teal-soft); color: var(--navy); border: 1px solid var(--teal); border-radius: 8px; padding: 8px 10px; font-weight: 700; font-size: 12.5px; margin-bottom: 4px; text-align: center; }
+.role-reception .topbar { border-bottom-color: #0d9488; }
+.role-reception .sidebar-role-banner { background: #e6fffa; color: #0f766e; border-color: #0d9488; }
+.role-doctor .topbar { border-bottom-color: #2563eb; }
+.role-doctor .sidebar-role-banner { background: #eff6ff; color: #1d4ed8; border-color: #2563eb; }
+.role-patient .topbar { border-bottom-color: #16a34a; }
+.role-patient .sidebar-role-banner { background: #f0fdf4; color: #15803d; border-color: #16a34a; }
 .nav-btn { text-align: left; background: transparent; border: none; border-radius: 8px; padding: 10px 12px; cursor: pointer; font-weight: 600; color: var(--text); font-size: 13px; }
 .nav-btn:hover { background: #f1f5f9; }
 .nav-btn.active { background: var(--navy); color: #fff; }

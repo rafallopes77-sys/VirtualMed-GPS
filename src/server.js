@@ -422,11 +422,11 @@ export function createApp({ dbPath } = {}) {
       const fullPath = path.resolve(PUBLIC_DIR, relPath);
       if (!fullPath.startsWith(PUBLIC_DIR) || !fs.existsSync(fullPath) || fs.statSync(fullPath).isDirectory()) {
         const fallback = path.join(PUBLIC_DIR, 'index.html');
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
         return fs.createReadStream(fallback).pipe(res);
       }
       const ext = path.extname(fullPath).toLowerCase();
-      res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+      res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream', 'Cache-Control': 'no-store' });
       fs.createReadStream(fullPath).pipe(res);
     } catch (err) {
       console.error('[VirtualMed ERROR]', err);
