@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Virtual Med — Clínica Lemos (Web &amp; App)</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- LOGIN VIEW -->
+  <section id="login-view" class="login-wrapper">
+    <div class="login-card">
+      <div class="brand-badge">CLÍNICA LEMOS • LGPD + 2FA</div>
+      <h1>Virtual Med</h1>
+      <p class="subtitle">Agenda médica sem conflitos de horário e retorno protocolado (Web &amp; App) — sem substituir a consulta presencial.</p>
+
+      <div id="auth-step-1">
+        <label class="lbl">Acesso rápido por perfil (Demonstração GPS):</label>
+        <div class="role-grid">
+          <button type="button" class="role-btn" data-email="recepcao@clinicalemos.com.br">
+            <strong>Recepção Web</strong><span>recepcao@clinicalemos.com.br</span>
+          </button>
+          <button type="button" class="role-btn" data-email="dr.carlos@clinicalemos.com.br">
+            <strong>Médico (Dr. Carlos)</strong><span>dr.carlos@clinicalemos.com.br</span>
+          </button>
+          <button type="button" class="role-btn" data-email="maria.paciente@email.com">
+            <strong>Paciente (Maria Silva)</strong><span>maria.paciente@email.com</span>
+          </button>
+          <button type="button" class="role-btn" data-email="joao.paciente@email.com">
+            <strong>Paciente LGPD Pendente</strong><span>joao.paciente@email.com</span>
+          </button>
+        </div>
+
+        <form id="login-start-form" class="stack">
+          <label class="lbl" for="login-email">E-mail institucional / Google</label>
+          <input id="login-email" type="email" required placeholder="seu.email@clinicalemos.com.br" value="recepcao@clinicalemos.com.br" />
+          <button type="submit" class="btn primary">Continuar com Google + 2FA (Demo)</button>
+        </form>
+      </div>
+
+      <div id="auth-step-2" class="hidden stack">
+        <div class="info-box">
+          <strong>Verificação em 2 Etapas (2FA — Sprint 1)</strong>
+          <p id="twofa-user-label"></p>
+          <p class="demo-code-line">Código 2FA de demonstração: <code id="demo-2fa-code"></code></p>
+          <small>Nota: Em produção utiliza Google OAuth 2.0 + TOTP real (ver <code>docs/CONFIGURACAO_MANUAL.md</code>).</small>
+        </div>
+        <form id="login-2fa-form" class="stack">
+          <label class="lbl" for="twofa-input">Digite o código de 6 dígitos</label>
+          <input id="twofa-input" type="text" maxlength="6" required placeholder="000000" />
+          <div class="row">
+            <button type="button" id="btn-back-login" class="btn ghost">Voltar</button>
+            <button type="submit" class="btn primary">Validar 2FA e Entrar</button>
+          </div>
+        </form>
+      </div>
+      <div id="login-error" class="toast error hidden"></div>
+    </div>
+  </section>
+
+  <!-- APP SHELL -->
+  <section id="app-view" class="hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="logo-dot"></span>
+        <div>
+          <strong>Virtual Med</strong>
+          <small id="user-badge"></small>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-toggle-mobile" class="btn small ghost" title="Simular visão Mobile App / Web">📱 Visão App</button>
+        <button id="btn-logout" class="btn small danger-outline">Sair</button>
+      </div>
+    </header>
+
+    <div id="app-shell" class="shell">
+      <nav class="sidebar" id="nav-tabs">
+        <button class="nav-btn active" data-tab="agenda">📅 Agenda Sem Conflito</button>
+        <button class="nav-btn" data-tab="retorno">🩺 Retorno Protocolado</button>
+        <button class="nav-btn" data-tab="receitas">📝 Receita Digital</button>
+        <button class="nav-btn" data-tab="emergencia">🚨 Painel Emergência</button>
+        <button class="nav-btn" data-tab="pacientes" id="nav-pacientes">👥 Pacientes</button>
+        <button class="nav-btn" data-tab="auditoria">🔒 Auditoria LGPD</button>
+        <button class="nav-btn" data-tab="guia">📘 Guia &amp; Escopo</button>
+      </nav>
+
+      <main class="content">
+        <div id="global-toast" class="toast hidden"></div>
+
+        <!-- TAB AGENDA -->
+        <section id="tab-agenda" class="tab-panel">
+          <div class="panel-head">
+            <h2>Agenda Clínica (Restrição Única de Horário — Risco R8)</h2>
+            <span class="pill teal">Consulta Presencial é a regra</span>
+          </div>
+
+          <div class="card" id="box-new-appt">
+            <h3>Agendar Nova Consulta Presencial</h3>
+            <form id="form-appt" class="grid-form">
+              <div id="wrap-appt-patient">
+                <label class="lbl">Paciente</label>
+                <select id="appt-patient"></select>
+              </div>
+              <div>
+                <label class="lbl">Médico</label>
+                <select id="appt-doctor"></select>
+              </div>
+              <div>
+                <label class="lbl">Data</label>
+                <input id="appt-date" type="date" value="2026-12-11" required />
+              </div>
+              <div>
+                <label class="lbl">Horário</label>
+                <input id="appt-time" type="time" value="14:00" required />
+              </div>
+              <div class="span-2">
+                <label class="lbl">Observações clínicas / recepção</label>
+                <input id="appt-notes" type="text" placeholder="Ex: Consulta de rotina / retorno presencial" />
+              </div>
+              <div class="span-2 row">
+                <button type="submit" class="btn primary">Confirmar Agendamento</button>
+                <button type="button" id="btn-test-conflict" class="btn warn-outline">⚡ Simular Conflito de Horário (Dr. Carlos 11/12 14:00)</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3>Consultas Registradas</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Data/Hora</th><th>Paciente</th><th>Médico</th><th>Modalidade</th><th>Status</th><th>Ações</th></tr>
+                </thead>
+                <tbody id="tbody-appts"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB RETORNO -->
+        <section id="tab-retorno" class="tab-panel hidden">
+          <div class="panel-head">
+            <h2>Retorno Protocolado &amp; Google Meet Restrito a Caso Simples</h2>
+            <span class="pill navy">Sprint 3 &amp; 4</span>
+          </div>
+
+          <div class="card" id="box-followup-form">
+            <h3>Questionário Pós-Consulta do Paciente</h3>
+            <form id="form-followup" class="stack">
+              <div class="grid-form">
+                <div id="wrap-fol-patient" class="hidden">
+                  <label class="lbl">Paciente</label>
+                  <select id="fol-patient"></select>
+                </div>
+                <div>
+                  <label class="lbl">Médico Responsável</label>
+                  <select id="fol-doctor"></select>
+                </div>
+                <div>
+                  <label class="lbl">Consulta Vinculada (opcional)</label>
+                  <select id="fol-appt"><option value="">Sem vínculo específico</option></select>
+                </div>
+              </div>
+
+              <div class="checks-row">
+                <label><input type="checkbox" id="chk-fever" /> Apresenta febre</label>
+                <label><input type="checkbox" id="chk-pain" /> Dor forte ou piora clínica</label>
+                <label><input type="checkbox" id="chk-reaction" /> Reação adversa a medicamento</label>
+                <label><input type="checkbox" id="chk-exams" checked /> Apenas conferência de exames / receita simples</label>
+              </div>
+
+              <label class="lbl">Relato de sintomas / evolução</label>
+              <textarea id="fol-text" rows="2" required placeholder="Descreva sua evolução após a consulta..."></textarea>
+              <button type="submit" class="btn primary">Enviar Questionário para Triagem</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3>Protocolos de Retorno Enviados</h3>
+            <div id="list-followups" class="stack"></div>
+          </div>
+        </section>
+
+        <!-- TAB RECEITAS -->
+        <section id="tab-receitas" class="tab-panel hidden">
+          <div class="panel-head">
+            <h2>Receita Simples com Assinatura Digital (SHA-256)</h2>
+            <span class="pill teal">Sprint 4</span>
+          </div>
+
+          <div class="card hidden" id="box-new-rx">
+            <h3>Emitir Receita Simples Assinada (Médico)</h3>
+            <form id="form-rx" class="grid-form">
+              <div>
+                <label class="lbl">Paciente</label>
+                <select id="rx-patient"></select>
+              </div>
+              <div>
+                <label class="lbl">Medicamento</label>
+                <input id="rx-med" type="text" required placeholder="Ex: Dipirona Sódica 500 mg" />
+              </div>
+              <div>
+                <label class="lbl">Posologia</label>
+                <input id="rx-dos" type="text" required placeholder="Ex: 1 comp. VO a cada 8h se dor/febre (5 dias)" />
+              </div>
+              <div>
+                <label class="lbl">Orientações adicionais</label>
+                <input id="rx-inst" type="text" placeholder="Ex: Retornar ao presencial se febre persistir > 48h" />
+              </div>
+              <div class="span-2">
+                <button type="submit" class="btn primary">Assinar Digitalmente e Emitir Receita</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3>Receitas Emitidas &amp; Hash de Autenticidade</h3>
+            <div id="list-rx" class="stack"></div>
+          </div>
+        </section>
+
+        <!-- TAB EMERGENCIA -->
+        <section id="tab-emergencia" class="tab-panel hidden">
+          <div class="panel-head">
+            <h2>Painel de Emergência do Paciente</h2>
+            <span class="pill danger">Acesso auditado pela LGPD</span>
+          </div>
+
+          <div class="card">
+            <div class="row" id="wrap-emg-selector">
+              <label class="lbl" for="emg-patient-select">Selecionar Paciente:</label>
+              <select id="emg-patient-select"></select>
+              <button type="button" id="btn-load-emg" class="btn small primary">Carregar Ficha (Gera Log LGPD)</button>
+            </div>
+
+            <div class="emg-banner">
+              <div><small>Tipo Sanguíneo</small><strong id="emg-blood">—</strong></div>
+              <div><small>Alergias Conhecidas</small><strong id="emg-allergies">—</strong></div>
+              <div><small>Medicações Contínuas</small><strong id="emg-meds">—</strong></div>
+              <div><small>Contato de Emergência</small><strong id="emg-contact">—</strong></div>
+            </div>
+
+            <form id="form-emg" class="grid-form">
+              <div><label class="lbl">Tipo Sanguíneo</label><input id="inp-emg-blood" type="text" /></div>
+              <div><label class="lbl">Alergias</label><input id="inp-emg-allergies" type="text" /></div>
+              <div><label class="lbl">Medicações Contínuas</label><input id="inp-emg-meds" type="text" /></div>
+              <div><label class="lbl">Contato de Emergência</label><input id="inp-emg-contact" type="text" /></div>
+              <div class="span-2"><button type="submit" class="btn primary">Atualizar Painel de Emergência</button></div>
+            </form>
+          </div>
+        </section>
+
+        <!-- TAB PACIENTES -->
+        <section id="tab-pacientes" class="tab-panel hidden">
+          <div class="panel-head">
+            <h2>Cadastro de Pacientes (Recepção Web — Sprint 2)</h2>
+          </div>
+          <div class="card" id="box-new-patient">
+            <h3>Novo Paciente</h3>
+            <form id="form-patient" class="grid-form">
+              <div><label class="lbl">Nome Completo</label><input id="pat-name" type="text" required /></div>
+              <div><label class="lbl">E-mail (Google)</label><input id="pat-email" type="email" required /></div>
+              <div><label class="lbl">Telefone</label><input id="pat-phone" type="text" placeholder="(31) 9..." /></div>
+              <div><label class="lbl">Tipo Sanguíneo</label><input id="pat-blood" type="text" value="O+" /></div>
+              <div class="span-2"><button type="submit" class="btn primary">Cadastrar Paciente</button></div>
+            </form>
+          </div>
+          <div class="card">
+            <h3>Pacientes Cadastrados</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Nome</th><th>E-mail</th><th>Telefone</th><th>Consentimento LGPD</th></tr></thead>
+                <tbody id="tbody-patients"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB AUDITORIA -->
+        <section id="tab-auditoria" class="tab-panel hidden">
+          <div class="panel-head">
+            <h2>Registro de Acesso e Auditoria LGPD (Lei nº 13.709/2018)</h2>
+            <button type="button" id="btn-refresh-logs" class="btn small ghost">↻ Atualizar</button>
+          </div>
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Data/Hora</th><th>Usuário (Papel)</th><th>Ação</th><th>Alvo</th><th>Detalhes</th></tr></thead>
+                <tbody id="tbody-logs"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB GUIA & ESCOPO -->
+        <section id="tab-guia" class="tab-panel hidden">
+          <div class="panel-head">
+            <h2>Guia de Uso no App &amp; Escopo Oficial (Sprint 6)</h2>
+          </div>
+          <div class="card">
+            <h3>Como usar o Virtual Med</h3>
+            <ul class="guide-list">
+              <li><strong>1. Recepção (Web):</strong> Cadastra pacientes e agenda consultas presenciais com bloqueio automático de horários duplicados no banco (Risco R8).</li>
+              <li><strong>2. Paciente (App):</strong> Aceita o termo LGPD, acompanha consultas, preenche o questionário pós-consulta, visualiza receitas digitais e mantém seu Painel de Emergência atualizado.</li>
+              <li><strong>3. Médico (App):</strong> Consulta sua agenda, decide retornos protocolados (liberando Google Meet somente para casos simples sem febre/dor/reação) e assina receitas simples digitalmente (SHA-256).</li>
+            </ul>
+          </div>
+          <div class="card contra-escopo">
+            <h3>Limites Explícitos do Projeto (Contra-Escopo — TAP)</h3>
+            <ul>
+              <li>✗ Não substitui a consulta presencial por telemedicina geral (Meet restrito a retorno simples).</li>
+              <li>✗ Não implementa prontuário médico completo ou histórico hospitalar.</li>
+              <li>✗ Não possui chat livre contínuo entre médico e paciente.</li>
+              <li>✗ Não inclui faturamento, módulo financeiro ou convênios nesta fase MVP.</li>
+            </ul>
+          </div>
+        </section>
+      </main>
+    </div>
+  </section>
+
+  <!-- MODAL LGPD -->
+  <div id="lgpd-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Termo de Consentimento LGPD (Lei nº 13.709/2018)</h3>
+      <p>Para utilizar o <strong>Virtual Med — Clínica Lemos</strong>, você autoriza o tratamento seguro dos seus dados cadastrais, agenda, questionário de retorno pós-consulta e painel de emergência exclusivamente para seu atendimento clínico.</p>
+      <p>Todos os acessos médicos e administrativos aos seus dados ficam registrados no log de auditoria LGPD.</p>
+      <button id="btn-accept-lgpd" class="btn primary">Li e Concordo (Registrar Consentimento LGPD)</button>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

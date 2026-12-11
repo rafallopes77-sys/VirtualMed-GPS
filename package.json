@@ -1,0 +1,10 @@
+{
+  "name": "virtualmed-gps",
+  "version": "1.0.0",
+  "description": "Virtual Med — Sistema Web (Recepcao) e App (Paciente/Medico) para agenda clinica sem conflitos e retorno protocolado (GPS PUC Minas 2026/2)",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node tests/test_api.mjs"
+  }
+}
